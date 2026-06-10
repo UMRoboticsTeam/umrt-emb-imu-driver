@@ -144,7 +144,7 @@ int16_t Imu_Interface::read_16_bit_reg(const uint8_t& reg_l, const int& fd) {
     uint8_t val[2]; 
     for(size_t i{}; i< retries; i++) {   //retry i2c read n times then report fail 
         int testval = i2c_smbus_read_i2c_block_data(fd,reg_l,2,val); 
-        if (testval>0){        
+        if (testval==2){        
             return (static_cast<int16_t>((val[1]) << 8) | val[0]);
         }
         BOOST_LOG_TRIVIAL(warning) << "[o] I2C block read retry starting from register" << (int)reg_l;

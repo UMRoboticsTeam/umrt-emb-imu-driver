@@ -37,6 +37,7 @@ private:
 
 
 public:
+    
     Imu_Interface() = delete;  
       /**
      * Initializes IMU, and begins calibration and device configuration checks
@@ -148,6 +149,12 @@ public:
      * @return double value 
      */
     double get_head();  
+
+    bool has_valid_calibration();
+
+    bool save_calibration(const std::string& path);
+    
+    bool load_calibration(const std::string& path);
 };
 
 #endif

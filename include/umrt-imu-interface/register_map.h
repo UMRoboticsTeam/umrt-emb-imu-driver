@@ -6,7 +6,8 @@
  * registers and imu specific constants
  */ 
 #ifndef REGISTER_MAP_H
-#define REGISTER_MAP_H 
+#define REGISTER_MAP_H
+#include <register_map.h>
 
 #include <cstdint> 
 //sensor registers 
@@ -58,8 +59,9 @@ constexpr uint8_t EUL_HEAD_REG_L = 0x1A;
 
 //control and calibration registers
 constexpr uint8_t OPR_MODE_REG = 0x3D; 
-constexpr uint8_t OPR_MODE_FUSION_VAL = 0x08; 
-constexpr uint8_t CHIP_ID_REG = 0x00; 
+constexpr uint8_t OPR_MODE_IMU = 0x08;
+constexpr uint8_t CHIP_ID_REG = 0x00;
+constexpr uint8_t OPR_MODE_CONFIG = 0x00;
 constexpr uint8_t SYS_STATUS_REG = 0x39; 
 constexpr uint8_t CALIB_STAT_REG = 0x35; 
 constexpr uint8_t SYS_TRIGGER_REG = 0x3F;
@@ -73,6 +75,35 @@ constexpr double ACC_SCALE_VAL = 0.01;
 constexpr double GYR_SCALE_VAL = 0.0625; 
 constexpr double MAG_SCALE_VAL = 0.0625; 
 
+// calibration offsets start
+constexpr uint8_t ACC_OFFSET_X_LSB = 0x55;
+constexpr uint8_t ACC_OFFSET_X_MSB = 0x56;
+constexpr uint8_t ACC_OFFSET_Y_LSB = 0x57;
+constexpr uint8_t ACC_OFFSET_Y_MSB = 0x58;
+constexpr uint8_t ACC_OFFSET_Z_LSB = 0x59;
+constexpr uint8_t ACC_OFFSET_Z_MSB = 0x5A;
+
+constexpr uint8_t MAG_OFFSET_X_LSB = 0x5B;
+constexpr uint8_t MAG_OFFSET_X_MSB = 0x5C;
+constexpr uint8_t MAG_OFFSET_Y_LSB = 0x5D;
+constexpr uint8_t MAG_OFFSET_Y_MSB = 0x5E;
+constexpr uint8_t MAG_OFFSET_Z_LSB = 0x5F;
+constexpr uint8_t MAG_OFFSET_Z_MSB = 0x60;
+
+constexpr uint8_t GYR_OFFSET_X_LSB = 0x61;
+constexpr uint8_t GYR_OFFSET_X_MSB = 0x62;
+constexpr uint8_t GYR_OFFSET_Y_LSB = 0x63;
+constexpr uint8_t GYR_OFFSET_Y_MSB = 0x64;
+constexpr uint8_t GYR_OFFSET_Z_LSB = 0x65;
+constexpr uint8_t GYR_OFFSET_Z_MSB = 0x66;
+
+// radius
+constexpr uint8_t ACC_RADIUS_LSB = 0x67;
+constexpr uint8_t ACC_RADIUS_MSB = 0x68;
+constexpr uint8_t MAG_RADIUS_LSB = 0x69;
+constexpr uint8_t MAG_RADIUS_MSB = 0x6A;
+
+constexpr uint8_t CALIB_BLOCK_SIZE = 22;
 
 
 #endif

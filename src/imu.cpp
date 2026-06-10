@@ -9,6 +9,7 @@
 
 #include "imu.h"
 #include <boost/log/trivial.hpp>
+#include <fstream>
 #include <fcntl.h>
 #include <stdexcept> 
 #include <sys/ioctl.h>
@@ -48,7 +49,7 @@ Imu_Interface::Imu_Interface(const std::string& file_addr, uint8_t slave_addr) {
     std::this_thread::sleep_for(std::chrono::milliseconds(650)); // Wait for reset
 
     // Set operating mode to IMU
-    i2c_smbus_write_byte_data(fd, OPR_MODE_REG, OPR_MODE_FUSION_VAL); 
+    i2c_smbus_write_byte_data(fd, OPR_MODE_REG, OPR_MODE_IMU); 
     std::this_thread::sleep_for(std::chrono::milliseconds(650)); // Wait for mode switch
 
     // Wait for calibration
@@ -77,9 +78,61 @@ bool Imu_Interface::check_calibration() {
     uint8_t acc_cal = (calib_status >> 2) & 0x03;
     uint8_t mag_cal = calib_status & 0x03;
     BOOST_LOG_TRIVIAL(info) << "Calibration: Sys=" << (int)sys_cal << ", Gyr=" << (int)gyr_cal << ", Acc=" << (int)acc_cal << ", Mag=" << (int)mag_cal;
-    bool fully_calibratted = acc_cal == 3 && gyr_cal == 3 && mag_cal == 3; // Require full calibration
+    // bool fully_calibrated = acc_cal == 3 && gyr_cal == 3 && mag_cal == 3; // Require full calibration
     bool only_gyr_acc_calibrated = acc_cal == 3 && gyr_cal == 3; //Require only gyroscope and accelerometer to be calibrated
-    return (only_gyr_acc_calibrated); 
+    return (only_gyr_acc_calibrated);
+}
+
+
+bool Imu_Interface::save_calibration(const std::string& path){
+    uint8_t calib_data[CALIB_BLOCK_SIZE];
+
+    // Read full calibration block
+    if (i2c_smbus_read_i2c_block_data(fd, ACC_OFFSET_X_LSB, CALIB_BLOCK_SIZE, calib_data) < 0) return false;
+    std::ofstream file(path, std::ios::binary);
+    
+    if (!file.is_open()) return false;
+    file.write(reinterpret_cast<char*>(calib_data), CALIB_BLOCK_SIZE);
+    
+    file.close();
+    return true;
+}
+
+bool Imu_Interface::load_calibration(const std::string& path){
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open()) return false;
+
+    uint8_t calib_data[CALIB_BLOCK_SIZE];
+    file.read(reinterpret_cast<char*>(calib_data), CALIB_BLOCK_SIZE);
+    if (file.gcount() != CALIB_BLOCK_SIZE) return false;
+    file.close();
+
+    // Must be in config/setup mode before writing offsets
+    i2c_smbus_write_byte_data(fd, OPR_MODE_REG, OPR_MODE_CONFIG);
+    std::this_thread::sleep_for(std::chrono::milliseconds(25));
+
+    // fd = I2C device file descriptor (/dev/i2c-1), ACC_OFFSET_X_LSB = start register address, Calib block size = number of bytes, calib_data = data to write
+    if (i2c_smbus_write_i2c_block_data(fd, ACC_OFFSET_X_LSB, CALIB_BLOCK_SIZE, calib_data) < 0)return false;
+    
+    // Switch back to IMU mode. Fd is the I2C, OPR_MODE_REG = enables sensor fusion (IMU output mode using accel/gyro/mag)
+    // Switch into “normal working mode” where it combines all sensors (gyro, accel, magnetometer) and starts producing usable data.
+    i2c_smbus_write_byte_data(fd, OPR_MODE_REG, OPR_MODE_IMU);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    return true;
+}
+
+bool Imu_Interface::has_valid_calibration()
+{
+    int32_t c = i2c_smbus_read_byte_data(fd, CALIB_STAT_REG);
+    if (c < 0) return false;
+
+    // uint8_t sys  = (c >> 6) & 0x03;
+    uint8_t gyr  = (c >> 4) & 0x03;
+    uint8_t acc  = (c >> 2) & 0x03;
+    // uint8_t mag  = (c >> 0) & 0x03;
+
+    return (gyr == 3 && acc == 3);
 }
 
 int16_t Imu_Interface::read_16_bit_reg(const uint8_t& reg_l, const int& fd) {
@@ -90,8 +143,8 @@ int16_t Imu_Interface::read_16_bit_reg(const uint8_t& reg_l, const int& fd) {
     size_t retries{3};
     uint8_t val[2]; 
     for(size_t i{}; i< retries; i++) {   //retry i2c read n times then report fail 
-        i2c_smbus_read_i2c_block_data(fd,reg_l,2,val); 
-        if (val[1] >= 0 && val[0] >= 0) {
+        int testval = i2c_smbus_read_i2c_block_data(fd,reg_l,2,val); 
+        if (testval>0){        
             return (static_cast<int16_t>((val[1]) << 8) | val[0]);
         }
         BOOST_LOG_TRIVIAL(warning) << "[o] I2C block read retry starting from register" << (int)reg_l;
@@ -205,3 +258,4 @@ double Imu_Interface::get_head() {
     double head_deg{head_full*GYR_SCALE_VAL}; // Convert to degrees
     return head_deg; 
 }
+

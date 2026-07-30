@@ -1,11 +1,3 @@
-//
-//Created by Toni Odujinrin on 2025-06-22
-//
-/**
- * @file 
- * Class declaration for IMU Interface, provides funtions to read messages from UMRT's Embedded IMU 
- */ 
-
 #ifndef IMU_H
 #define IMU_H
 
@@ -29,14 +21,17 @@ private:
      * @param i2c device file descriptor  
      */
 
-    int16_t read_16_bit_reg(const uint8_t& reg_l, const int& fd); 
+    bool last_read_ok{true};   // Tracks whether the most recent 16-bit register read succeeded
+
+
+    int16_t read_16_bit_reg(const uint8_t& reg_l); 
     /**
      * Stalls IMU untill gyroscope and accelerometer are fully calibrated
      */
-    bool check_calibration(); 
 
 
 public:
+    
     Imu_Interface() = delete;  
       /**
      * Initializes IMU, and begins calibration and device configuration checks
@@ -147,7 +142,14 @@ public:
      * Get raw head
      * @return double value 
      */
-    double get_head();  
+    double get_head();
+
+    
+    bool has_valid_calibration();
+    bool read_registers(uint8_t start_register, uint8_t* buffer, uint8_t length);
+    bool write_registers(uint8_t start_register, const uint8_t* buffer, uint8_t length);
+    bool is_last_read_ok() const { return last_read_ok; }   // Returns false if the most recent 16-bit register read failed after all retries.
+
 };
 
 #endif

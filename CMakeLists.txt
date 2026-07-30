@@ -44,6 +44,7 @@ target_sources(${lib_target} PRIVATE
 
 set(public_headers 
     include/umrt-imu-interface/imu.h
+    include/umrt-imu-interface/register_map.h
 ) 
 
 set_property(TARGET ${lib_target} PROPERTY PUBLIC_HEADER ${public_headers}) 
@@ -61,7 +62,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 set(public_headers
         include/umrt-imu-interface/imu.h
-
+        include/umrt-imu-interface/register_map.h
         )
 # ********** Setup imu_dump executable **********
 
